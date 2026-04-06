@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clínica Ocupacional · Equipos I-3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #0d0f10;
+  --bg2: #141618;
+  --bg3: #1c1f22;
+  --border: #2a2d31;
+  --border2: #353a3f;
+  --text: #e8eaec;
+  --text2: #8a9099;
+  --text3: #555c66;
+  --accent: #3ecf8e;
+  --accent2: #2bb87a;
+  --danger: #e05252;
+  --warn: #e09a32;
+  --info: #5b9cf6;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --font: 'Sora', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* CONFIG SCREEN */
+#cfg-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  padding: 2rem;
+}
+.cfg-box {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem;
+}
+.cfg-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2rem;
+}
+.cfg-logo-mark {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.cfg-logo-mark svg { width:20px; height:20px; stroke: #0d0f10; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.cfg-logo-text { font-size: 16px; font-weight: 600; color: var(--text); }
+.cfg-logo-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+.cfg-title { font-size: 22px; font-weight: 600; margin-bottom: 0.4rem; }
+.cfg-desc { font-size: 13px; color: var(--text2); margin-bottom: 2rem; line-height: 1.5; }
+.cfg-label { font-size: 12px; color: var(--text3); font-family: var(--mono); margin-bottom: 6px; letter-spacing: .05em; }
+.cfg-input {
+  width: 100%; padding: 10px 12px; margin-bottom: 1rem;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: var(--radius); color: var(--text);
+  font-family: var(--mono); font-size: 13px;
+  transition: border-color .15s;
+}
+.cfg-input:focus { outline: none; border-color: var(--accent); }
+.cfg-btn {
+  width: 100%; padding: 11px;
+  background: var(--accent); color: #0d0f10;
+  font-family: var(--font); font-size: 14px; font-weight: 600;
+  border: none; border-radius: var(--radius);
+  cursor: pointer; transition: background .15s;
+}
+.cfg-btn:hover { background: var(--accent2); }
+.cfg-note { font-size: 12px; color: var(--text3); margin-top: 1.2rem; text-align: center; }
+.cfg-note a { color: var(--accent); text-decoration: none; }
+
+/* LAYOUT */
+#app { display: none; flex-direction: column; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 240px; min-height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0;
+  overflow-y: auto;
+  z-index: 100;
+}
+.sidebar-logo {
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width:30px; height:30px;
+  background: var(--accent); border-radius: 7px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.logo-mark svg { width:16px; height:16px; stroke:#0d0f10; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.logo-text { font-size:13px; font-weight:600; line-height:1.2; }
+.logo-sub { font-size:10px; color:var(--text3); font-family:var(--mono); }
+
+.sidebar-stats {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.stat-mini { background:var(--bg3); border-radius:6px; padding:8px 10px; }
+.stat-mini-val { font-size:18px; font-weight:600; color:var(--accent); font-family:var(--mono); }
+.stat-mini-lbl { font-size:10px; color:var(--text3); margin-top:1px; }
+
+.sidebar-nav { padding: .75rem 1rem; flex: 1; }
+.nav-label { font-size:10px; color:var(--text3); font-family:var(--mono); letter-spacing:.08em; padding:.5rem .25rem .25rem; }
+.nav-item {
+  display:flex; align-items:center; gap:8px;
+  padding:7px 10px; border-radius:6px;
+  cursor:pointer; transition:background .12s;
+  font-size:13px; color:var(--text2);
+  margin-bottom:2px;
+}
+.nav-item:hover { background:var(--bg3); color:var(--text); }
+.nav-item.active { background:var(--bg3); color:var(--text); }
+.nav-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.nav-count { margin-left:auto; font-family:var(--mono); font-size:10px;
+  background:var(--bg); border-radius:4px; padding:1px 6px; color:var(--text3); }
+
+.sidebar-actions { padding: 1rem 1.25rem; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
+.sidebar-btn {
+  width:100%; padding:8px; font-size:12px; font-family:var(--font);
+  border-radius:6px; cursor:pointer; transition:all .12s;
+  font-weight:500;
+}
+.btn-export { background:var(--bg3); color:var(--text2); border:1px solid var(--border2); }
+.btn-export:hover { color:var(--text); border-color:var(--border2); background:var(--border); }
+.btn-cfg { background:transparent; color:var(--text3); border:none; font-size:11px; font-family:var(--mono); }
+.btn-cfg:hover { color:var(--text2); }
+
+/* MAIN */
+.main { margin-left:240px; padding:2rem; flex:1; }
+
+.main-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem; }
+.main-title { font-size:20px; font-weight:600; }
+.main-sub { font-size:12px; color:var(--text3); font-family:var(--mono); margin-top:2px; }
+
+.controls { display:flex; gap:8px; flex-wrap:wrap; }
+.ctrl-search {
+  padding:8px 12px; background:var(--bg2); border:1px solid var(--border2);
+  border-radius:var(--radius); color:var(--text); font-family:var(--font); font-size:13px;
+  width:220px; transition:border-color .15s;
+}
+.ctrl-search:focus { outline:none; border-color:var(--accent); }
+.ctrl-select {
+  padding:8px 10px; background:var(--bg2); border:1px solid var(--border2);
+  border-radius:var(--radius); color:var(--text); font-family:var(--mono); font-size:12px;
+  cursor:pointer;
+}
+.ctrl-btn {
+  padding:8px 14px; background:var(--accent); color:#0d0f10;
+  border:none; border-radius:var(--radius); font-family:var(--font); font-size:13px;
+  font-weight:600; cursor:pointer; transition:background .12s;
+}
+.ctrl-btn:hover { background:var(--accent2); }
+.ctrl-btn.secondary {
+  background:var(--bg2); color:var(--text2);
+  border:1px solid var(--border2);
+}
+.ctrl-btn.secondary:hover { color:var(--text); }
+
+/* TABLE */
+.table-wrap {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); overflow:hidden;
+}
+.table-head {
+  display:grid;
+  grid-template-columns: 36px 1fr 180px 60px 80px 90px 100px;
+  gap:0; background:var(--bg3);
+  border-bottom:1px solid var(--border);
+}
+.th {
+  padding:10px 12px; font-size:10px; font-family:var(--mono);
+  color:var(--text3); letter-spacing:.06em; font-weight:500;
+  white-space:nowrap; overflow:hidden;
+}
+.table-body { }
+.tr {
+  display:grid;
+  grid-template-columns: 36px 1fr 180px 60px 80px 90px 100px;
+  border-bottom:1px solid var(--border);
+  transition:background .1s;
+  cursor:pointer;
+}
+.tr:last-child { border-bottom:none; }
+.tr:hover { background:var(--bg3); }
+.tr.excluded { opacity:.38; }
+.td {
+  padding:10px 12px; display:flex; align-items:center;
+  font-size:13px; overflow:hidden;
+}
+.td-check input { accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+.item-name { font-weight:500; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.item-note { font-size:11px; color:var(--text3); font-family:var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+.badge {
+  display:inline-flex; align-items:center;
+  padding:2px 8px; border-radius:4px;
+  font-size:10px; font-family:var(--mono); font-weight:500;
+}
+.badge-alta { background:#2d1414; color:#e07070; }
+.badge-media { background:#1f1c0d; color:#c8a33a; }
+.badge-baja { background:#0d1a11; color:#4ea870; }
+.badge-on { background:#0d1a11; color:#3ecf8e; }
+.badge-off { background:#1c1f22; color:#555c66; }
+.qty-cell { font-family:var(--mono); font-size:13px; color:var(--text2); }
+
+/* ROW ACTIONS */
+.row-actions { display:none; gap:4px; }
+.tr:hover .row-actions { display:flex; }
+.row-btn {
+  padding:3px 8px; font-size:11px; border-radius:4px;
+  cursor:pointer; border:1px solid var(--border2); background:var(--bg);
+  color:var(--text2); font-family:var(--mono); transition:all .1s;
+  white-space:nowrap;
+}
+.row-btn:hover { color:var(--text); border-color:var(--border); }
+.row-btn.danger:hover { color:var(--danger); border-color:var(--danger); }
+.row-btn.adq:hover { color:var(--accent); border-color:var(--accent); }
+
+/* MODAL */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.7);
+  display:flex; align-items:center; justify-content:center;
+  z-index:500; padding:1rem;
+  opacity:0; pointer-events:none; transition:opacity .15s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--bg2); border:1px solid var(--border2);
+  border-radius:var(--radius-lg); width:100%; max-width:520px;
+  padding:1.75rem;
+  transform:translateY(10px); transition:transform .15s;
+}
+.modal-overlay.open .modal { transform:translateY(0); }
+.modal-title { font-size:17px; font-weight:600; margin-bottom:1.5rem; }
+.field { margin-bottom:1.1rem; }
+.field-label { font-size:11px; color:var(--text3); font-family:var(--mono); letter-spacing:.05em; margin-bottom:5px; }
+.field-input, .field-select, .field-textarea {
+  width:100%; padding:9px 12px;
+  background:var(--bg3); border:1px solid var(--border2);
+  border-radius:var(--radius); color:var(--text);
+  font-family:var(--font); font-size:13px;
+  transition:border-color .15s;
+}
+.field-input:focus, .field-select:focus, .field-textarea:focus {
+  outline:none; border-color:var(--accent);
+}
+.field-textarea { resize:vertical; min-height:70px; font-family:var(--mono); font-size:12px; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:1.5rem; }
+.modal-btn {
+  padding:9px 18px; border-radius:var(--radius);
+  font-family:var(--font); font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .12s;
+}
+.modal-btn.primary { background:var(--accent); color:#0d0f10; border:none; }
+.modal-btn.primary:hover { background:var(--accent2); }
+.modal-btn.cancel { background:transparent; color:var(--text2); border:1px solid var(--border2); }
+.modal-btn.cancel:hover { color:var(--text); }
+
+/* TOAST */
+.toast-stack { position:fixed; bottom:1.5rem; right:1.5rem; z-index:999; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  padding:10px 16px; border-radius:var(--radius);
+  font-size:13px; font-weight:500;
+  background:var(--bg3); border:1px solid var(--border2);
+  color:var(--text); animation:slideIn .2s ease;
+  display:flex; align-items:center; gap:8px;
+}
+.toast.success { border-color:var(--accent); }
+.toast.error { border-color:var(--danger); }
+@keyframes slideIn { from { transform:translateX(20px); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+/* EMPTY */
+.empty { text-align:center; padding:4rem 2rem; color:var(--text3); }
+.empty-icon { font-size:2.5rem; margin-bottom:.75rem; opacity:.4; }
+.empty-msg { font-size:14px; margin-bottom:.5rem; }
+.empty-sub { font-size:12px; font-family:var(--mono); }
+
+/* LOADING */
+.loading { text-align:center; padding:3rem; color:var(--text3); font-family:var(--mono); font-size:13px; }
+.spinner { display:inline-block; width:20px; height:20px; border:2px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin .6s linear infinite; margin-right:8px; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* PROGRESS BAR */
+.progress-bar { height:3px; background:var(--border); border-radius:2px; margin-bottom:1.5rem; overflow:hidden; }
+.progress-fill { height:100%; background:var(--accent); border-radius:2px; transition:width .3s; }
+
+/* SECTION HEADER */
+.section-hdr {
+  display:flex; align-items:center; gap:10px;
+  padding:1.25rem 0 .75rem;
+  cursor:pointer;
+}
+.section-hdr:first-child { padding-top:0; }
+.sec-indicator { width:3px; height:24px; border-radius:2px; flex-shrink:0; }
+.sec-hdr-title { font-size:15px; font-weight:600; flex:1; }
+.sec-hdr-meta { font-size:11px; color:var(--text3); font-family:var(--mono); }
+.sec-toggle { font-size:11px; color:var(--text3); padding:4px 8px; border:1px solid var(--border); border-radius:4px; background:var(--bg2); cursor:pointer; }
+
+/* RESPONSIVE */
+@media (max-width:768px) {
+  .sidebar { display:none; }
+  .main { margin-left:0; padding:1rem; }
+  .table-head, .tr {
+    grid-template-columns: 36px 1fr 80px 80px;
+  }
+  .th:nth-child(4),.td:nth-child(4),
+  .th:nth-child(5),.td:nth-child(5),
+  .th:nth-child(6),.td:nth-child(6) { display:none; }
+}
+
+.sec-adq-bar { display:flex; align-items:center; gap:8px; margin-bottom:.5rem; }
+.adq-label { font-size:11px; color:var(--text3); font-family:var(--mono); }
+.adq-pct { font-size:11px; color:var(--accent); font-family:var(--mono); margin-left:auto; }
+</style>
+</head>
+<body>
+
+<!-- CONFIG SCREEN -->
+<div id="cfg-screen">
+  <div class="cfg-box">
+    <div class="cfg-logo">
+      <div class="cfg-logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div class="cfg-logo-text">Clínica Ocupacional</div>
+        <div class="cfg-logo-sub">Gestión de Equipos · I-3</div>
+      </div>
+    </div>
+    <div class="cfg-title">Configurar conexión</div>
+    <div class="cfg-desc">Ingresa tus credenciales de Supabase. Se guardan localmente en tu navegador.</div>
+    <div class="cfg-label">SUPABASE URL</div>
+    <input class="cfg-input" id="inp-url" type="text" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    <div class="cfg-label">SUPABASE ANON KEY</div>
+    <input class="cfg-input" id="inp-key" type="password" placeholder="eyJhbGci...">
+    <button class="cfg-btn" onclick="connectSupabase()">Conectar y cargar datos</button>
+    <div class="cfg-note">
+      ¿Nuevo en Supabase? <a href="https://supabase.com" target="_blank">supabase.com</a> · 
+      Ejecuta primero el <a href="#" onclick="showSql()">schema SQL</a>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:flex;">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">Clínica Ocupacional</div>
+        <div class="logo-sub">Equipos I-3 · Wari San Román</div>
+      </div>
+    </div>
+    <div class="sidebar-stats">
+      <div class="stat-mini">
+        <div class="stat-mini-val" id="stat-total">–</div>
+        <div class="stat-mini-lbl">total ítems</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-val" id="stat-incl">–</div>
+        <div class="stat-mini-lbl">incluidos</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-val" id="stat-adq">–</div>
+        <div class="stat-mini-lbl">adquiridos</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-val" id="stat-pct">–</div>
+        <div class="stat-mini-lbl">avance</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">AMBIENTES</div>
+      <div class="nav-item active" data-sec="all" onclick="selectSection('all',this)">
+        <span class="nav-dot" style="background:#555c66"></span>
+        Todos los ambientes
+        <span class="nav-count" id="nc-all">–</span>
+      </div>
+      <div id="nav-sections"></div>
+    </nav>
+    <div class="sidebar-actions">
+      <button class="sidebar-btn btn-export" onclick="exportCSV()">Exportar CSV</button>
+      <button class="sidebar-btn btn-cfg" onclick="showCfg()">Cambiar configuración</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-header">
+      <div>
+        <div class="main-title" id="main-title">Todos los ambientes</div>
+        <div class="main-sub" id="main-sub">Cargando datos...</div>
+      </div>
+      <div class="controls">
+        <input class="ctrl-search" id="search" type="text" placeholder="Buscar equipo..." oninput="applyFilters()">
+        <select class="ctrl-select" onchange="applyFilters()" id="flt-incl">
+          <option value="">Todos</option>
+          <option value="1">Incluidos</option>
+          <option value="0">Excluidos</option>
+        </select>
+        <select class="ctrl-select" onchange="applyFilters()" id="flt-adq">
+          <option value="">Adquisición</option>
+          <option value="1">Adquiridos</option>
+          <option value="0">Pendientes</option>
+        </select>
+        <select class="ctrl-select" onchange="applyFilters()" id="flt-prio">
+          <option value="">Prioridad</option>
+          <option value="alta">Alta</option>
+          <option value="media">Media</option>
+          <option value="baja">Baja</option>
+        </select>
+        <button class="ctrl-btn" onclick="openModal()">+ Agregar equipo</button>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div id="content">
+      <div class="loading"><span class="spinner"></span>Conectando con Supabase...</div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL AGREGAR/EDITAR -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-title">Agregar equipo</div>
+    <input type="hidden" id="edit-id">
+    <div class="field">
+      <div class="field-label">NOMBRE DEL EQUIPO O INSUMO *</div>
+      <input class="field-input" id="f-nombre" type="text" placeholder="Ej. Espirómetro diagnóstico">
+    </div>
+    <div class="field">
+      <div class="field-label">ESPECIFICACIÓN / NOTA</div>
+      <input class="field-input" id="f-nota" type="text" placeholder="Ej. Con software ATS/ERS, calibración integrada">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <div class="field-label">AMBIENTE *</div>
+        <select class="field-select" id="f-ambiente"></select>
+      </div>
+      <div class="field">
+        <div class="field-label">CANTIDAD</div>
+        <input class="field-input" id="f-cantidad" type="number" min="1" value="1">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <div class="field-label">PRIORIDAD</div>
+        <select class="field-select" id="f-prioridad">
+          <option value="alta">Alta</option>
+          <option value="media" selected>Media</option>
+          <option value="baja">Baja</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">COSTO EST. (S/)</div>
+        <input class="field-input" id="f-costo" type="number" min="0" step="0.01" placeholder="0.00">
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">PROVEEDOR</div>
+      <input class="field-input" id="f-proveedor" type="text" placeholder="Nombre del proveedor">
+    </div>
+    <div class="field">
+      <div class="field-label">OBSERVACIONES</div>
+      <textarea class="field-textarea" id="f-obs" placeholder="Notas adicionales..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeModal()">Cancelar</button>
+      <button class="modal-btn primary" onclick="saveItem()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts"></div>
+
+<script>
+const SUPABASE_URL_KEY = 'clinica_sb_url';
+const SUPABASE_KEY_KEY = 'clinica_sb_key';
+
+let sb = null;
+let allData = { ambientes: [], equipos: [] };
+let currentSection = 'all';
+let collapsed = {};
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const url = localStorage.getItem(SUPABASE_URL_KEY);
+  const key = localStorage.getItem(SUPABASE_KEY_KEY);
+  if (url && key) {
+    document.getElementById('inp-url').value = url;
+    document.getElementById('inp-key').value = key;
+    connectSupabase(true);
+  }
+});
+
+async function connectSupabase(silent = false) {
+  const url = document.getElementById('inp-url').value.trim();
+  const key = document.getElementById('inp-key').value.trim();
+  if (!url || !key) { toast('Completa la URL y la Key', 'error'); return; }
+  try {
+    sb = supabase.createClient(url, key);
+    const { error } = await sb.from('ambientes').select('id').limit(1);
+    if (error) throw error;
+    localStorage.setItem(SUPABASE_URL_KEY, url);
+    localStorage.setItem(SUPABASE_KEY_KEY, key);
+    document.getElementById('cfg-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    await loadAll();
+    if (!silent) toast('Conexión establecida', 'success');
+  } catch(e) {
+    toast('Error de conexión: ' + e.message, 'error');
+  }
+}
+
+function showCfg() {
+  document.getElementById('cfg-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function showSql() {
+  alert('Ejecuta el archivo supabase_schema.sql en el SQL Editor de tu proyecto Supabase.');
+}
+
+// ── LOAD ──────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById('content').innerHTML = '<div class="loading"><span class="spinner"></span>Cargando datos...</div>';
+  const [{ data: ambientes }, { data: equipos }] = await Promise.all([
+    sb.from('ambientes').select('*').order('orden'),
+    sb.from('equipos').select('*').order('nombre')
+  ]);
+  allData.ambientes = ambientes || [];
+  allData.equipos = equipos || [];
+  buildNav();
+  updateStats();
+  render();
+}
+
+// ── NAV ──────────────────────────────────────────────────
+function buildNav() {
+  const nav = document.getElementById('nav-sections');
+  const fAmbiente = document.getElementById('f-ambiente');
+  nav.innerHTML = '';
+  fAmbiente.innerHTML = '';
+  allData.ambientes.forEach(a => {
+    const count = allData.equipos.filter(e => e.ambiente_id === a.id).length;
+    nav.innerHTML += `<div class="nav-item" data-sec="${a.id}" onclick="selectSection('${a.id}',this)">
+      <span class="nav-dot" style="background:${a.color}"></span>
+      ${a.label}
+      <span class="nav-count" id="nc-${a.id}">${count}</span>
+    </div>`;
+    fAmbiente.innerHTML += `<option value="${a.id}">${a.label}</option>`;
+  });
+  document.getElementById('nc-all').textContent = allData.equipos.length;
+}
+
+function selectSection(id, el) {
+  currentSection = id;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  const amb = allData.ambientes.find(a => a.id === id);
+  document.getElementById('main-title').textContent = id === 'all' ? 'Todos los ambientes' : (amb?.label || id);
+  applyFilters();
+}
+
+// ── STATS ──────────────────────────────────────────────────
+function updateStats() {
+  const total = allData.equipos.length;
+  const incl = allData.equipos.filter(e => e.incluido).length;
+  const adq = allData.equipos.filter(e => e.adquirido && e.incluido).length;
+  const pct = incl ? Math.round((adq/incl)*100) : 0;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-incl').textContent = incl;
+  document.getElementById('stat-adq').textContent = adq;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('main-sub').textContent = `${incl} incluidos · ${adq} adquiridos · ${pct}% completado`;
+}
+
+// ── RENDER ──────────────────────────────────────────────────
+function applyFilters() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const fIncl = document.getElementById('flt-incl').value;
+  const fAdq = document.getElementById('flt-adq').value;
+  const fPrio = document.getElementById('flt-prio').value;
+
+  let equipos = allData.equipos;
+  if (currentSection !== 'all') equipos = equipos.filter(e => e.ambiente_id === currentSection);
+  if (q) equipos = equipos.filter(e => e.nombre.toLowerCase().includes(q) || (e.nota||'').toLowerCase().includes(q));
+  if (fIncl === '1') equipos = equipos.filter(e => e.incluido);
+  if (fIncl === '0') equipos = equipos.filter(e => !e.incluido);
+  if (fAdq === '1') equipos = equipos.filter(e => e.adquirido);
+  if (fAdq === '0') equipos = equipos.filter(e => !e.adquirido);
+  if (fPrio) equipos = equipos.filter(e => e.prioridad === fPrio);
+
+  render(equipos);
+}
+
+function render(filtered = null) {
+  const equipos = filtered !== null ? filtered : allData.equipos;
+  const content = document.getElementById('content');
+  if (!equipos.length) {
+    content.innerHTML = `<div class="empty"><div class="empty-icon">⊘</div><div class="empty-msg">No se encontraron equipos</div><div class="empty-sub">Prueba ajustando los filtros o agrega un nuevo equipo</div></div>`;
+    return;
+  }
+
+  let html = '';
+  if (currentSection === 'all') {
+    allData.ambientes.forEach(amb => {
+      const items = equipos.filter(e => e.ambiente_id === amb.id);
+      if (!items.length) return;
+      const adqN = items.filter(e => e.adquirido && e.incluido).length;
+      const inclN = items.filter(e => e.incluido).length;
+      const pctN = inclN ? Math.round((adqN/inclN)*100) : 0;
+      const isCollapsed = collapsed[amb.id];
+      html += `<div class="section-hdr" onclick="toggleSec('${amb.id}')">
+        <div class="sec-indicator" style="background:${amb.color}"></div>
+        <div class="sec-hdr-title">${amb.label}</div>
+        <div class="sec-hdr-meta">${inclN} incluidos · ${adqN} adquiridos</div>
+        <div class="sec-toggle">${isCollapsed ? '▼ expandir' : '▲ colapsar'}</div>
+      </div>`;
+      if (!isCollapsed) {
+        html += `<div class="sec-adq-bar">
+          <div class="progress-bar" style="flex:1;margin:0">
+            <div class="progress-fill" style="width:${pctN}%;background:${amb.color}"></div>
+          </div>
+          <div class="adq-pct">${pctN}%</div>
+        </div>`;
+        html += renderTable(items);
+      }
+    });
+  } else {
+    const amb = allData.ambientes.find(a => a.id === currentSection);
+    const adqN = equipos.filter(e => e.adquirido && e.incluido).length;
+    const inclN = equipos.filter(e => e.incluido).length;
+    const pctN = inclN ? Math.round((adqN/inclN)*100) : 0;
+    html += `<div class="sec-adq-bar">
+      <div class="progress-bar" style="flex:1;margin:0">
+        <div class="progress-fill" style="width:${pctN}%;background:${amb?.color||'var(--accent)'}"></div>
+      </div>
+      <div class="adq-pct">${pctN}% adquirido</div>
+    </div>`;
+    html += renderTable(equipos);
+  }
+
+  content.innerHTML = html;
+}
+
+function renderTable(items) {
+  return `<div class="table-wrap" style="margin-bottom:1.5rem">
+    <div class="table-head">
+      <div class="th"></div>
+      <div class="th">EQUIPO / INSUMO</div>
+      <div class="th">AMBIENTE</div>
+      <div class="th">CANT.</div>
+      <div class="th">PRIORIDAD</div>
+      <div class="th">ADQUIRIDO</div>
+      <div class="th">ACCIONES</div>
+    </div>
+    <div class="table-body">
+      ${items.map(it => renderRow(it)).join('')}
+    </div>
+  </div>`;
+}
+
+function renderRow(it) {
+  const amb = allData.ambientes.find(a => a.id === it.ambiente_id);
+  const prioClass = { alta:'badge-alta', media:'badge-media', baja:'badge-baja' }[it.prioridad] || 'badge-baja';
+  return `<div class="tr ${it.incluido ? '' : 'excluded'}" data-id="${it.id}">
+    <div class="td td-check">
+      <input type="checkbox" ${it.incluido ? 'checked' : ''} 
+        onclick="event.stopPropagation();toggleIncluido('${it.id}',this.checked)">
+    </div>
+    <div class="td" style="flex-direction:column;align-items:flex-start;gap:0">
+      <div class="item-name">${it.nombre}</div>
+      ${it.nota ? `<div class="item-note">${it.nota}</div>` : ''}
+    </div>
+    <div class="td"><span style="font-size:11px;color:${amb?.color||'#888'};font-family:var(--mono)">${amb?.label||it.ambiente_id}</span></div>
+    <div class="td qty-cell">${it.cantidad}</div>
+    <div class="td"><span class="badge ${prioClass}">${it.prioridad}</span></div>
+    <div class="td">
+      <span class="badge ${it.adquirido ? 'badge-on' : 'badge-off'}" style="cursor:pointer" 
+        onclick="event.stopPropagation();toggleAdquirido('${it.id}',${!it.adquirido})">
+        ${it.adquirido ? '✓ sí' : '— no'}
+      </span>
+    </div>
+    <div class="td">
+      <div class="row-actions">
+        <button class="row-btn adq" onclick="event.stopPropagation();openModal('${it.id}')">editar</button>
+        <button class="row-btn danger" onclick="event.stopPropagation();deleteItem('${it.id}')">eliminar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleSec(id) {
+  collapsed[id] = !collapsed[id];
+  applyFilters();
+}
+
+// ── CRUD ──────────────────────────────────────────────────
+async function toggleIncluido(id, val) {
+  const { error } = await sb.from('equipos').update({ incluido: val }).eq('id', id);
+  if (error) { toast('Error al actualizar', 'error'); return; }
+  const it = allData.equipos.find(e => e.id === id);
+  if (it) it.incluido = val;
+  updateStats();
+}
+
+async function toggleAdquirido(id, val) {
+  const { error } = await sb.from('equipos').update({ adquirido: val }).eq('id', id);
+  if (error) { toast('Error al actualizar', 'error'); return; }
+  const it = allData.equipos.find(e => e.id === id);
+  if (it) it.adquirido = val;
+  updateStats();
+  applyFilters();
+  toast(val ? 'Marcado como adquirido' : 'Marcado como pendiente', 'success');
+}
+
+async function deleteItem(id) {
+  if (!confirm('¿Eliminar este equipo? Esta acción no se puede deshacer.')) return;
+  const { error } = await sb.from('equipos').delete().eq('id', id);
+  if (error) { toast('Error al eliminar', 'error'); return; }
+  allData.equipos = allData.equipos.filter(e => e.id !== id);
+  updateStats();
+  buildNav();
+  applyFilters();
+  toast('Equipo eliminado', 'success');
+}
+
+// ── MODAL ──────────────────────────────────────────────────
+function openModal(id = null) {
+  const modal = document.getElementById('modal');
+  document.getElementById('modal-title').textContent = id ? 'Editar equipo' : 'Agregar equipo';
+  document.getElementById('edit-id').value = id || '';
+  if (id) {
+    const it = allData.equipos.find(e => e.id === id);
+    if (!it) return;
+    document.getElementById('f-nombre').value = it.nombre;
+    document.getElementById('f-nota').value = it.nota || '';
+    document.getElementById('f-ambiente').value = it.ambiente_id;
+    document.getElementById('f-cantidad').value = it.cantidad;
+    document.getElementById('f-prioridad').value = it.prioridad || 'media';
+    document.getElementById('f-costo').value = it.costo_estimado_soles || '';
+    document.getElementById('f-proveedor').value = it.proveedor || '';
+    document.getElementById('f-obs').value = it.observaciones || '';
+  } else {
+    document.getElementById('f-nombre').value = '';
+    document.getElementById('f-nota').value = '';
+    document.getElementById('f-cantidad').value = 1;
+    document.getElementById('f-prioridad').value = 'media';
+    document.getElementById('f-costo').value = '';
+    document.getElementById('f-proveedor').value = '';
+    document.getElementById('f-obs').value = '';
+    if (currentSection !== 'all') document.getElementById('f-ambiente').value = currentSection;
+  }
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+document.getElementById('modal').addEventListener('click', closeModal);
+
+async function saveItem() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  const ambiente_id = document.getElementById('f-ambiente').value;
+  if (!nombre || !ambiente_id) { toast('Nombre y ambiente son obligatorios', 'error'); return; }
+  const payload = {
+    nombre,
+    nota: document.getElementById('f-nota').value.trim() || null,
+    ambiente_id,
+    cantidad: parseInt(document.getElementById('f-cantidad').value) || 1,
+    prioridad: document.getElementById('f-prioridad').value,
+    costo_estimado_soles: parseFloat(document.getElementById('f-costo').value) || null,
+    proveedor: document.getElementById('f-proveedor').value.trim() || null,
+    observaciones: document.getElementById('f-obs').value.trim() || null,
+  };
+  const editId = document.getElementById('edit-id').value;
+  if (editId) {
+    const { data, error } = await sb.from('equipos').update(payload).eq('id', editId).select().single();
+    if (error) { toast('Error al guardar: ' + error.message, 'error'); return; }
+    const idx = allData.equipos.findIndex(e => e.id === editId);
+    if (idx >= 0) allData.equipos[idx] = { ...allData.equipos[idx], ...data };
+    toast('Equipo actualizado', 'success');
+  } else {
+    const { data, error } = await sb.from('equipos').insert(payload).select().single();
+    if (error) { toast('Error al guardar: ' + error.message, 'error'); return; }
+    allData.equipos.push(data);
+    toast('Equipo agregado', 'success');
+  }
+  closeModal();
+  updateStats();
+  buildNav();
+  applyFilters();
+}
+
+// ── EXPORT ──────────────────────────────────────────────────
+function exportCSV() {
+  const headers = ['Ambiente','Nombre','Nota','Cantidad','Prioridad','Incluido','Adquirido','Costo Est. S/','Proveedor','Observaciones'];
+  const rows = allData.equipos.map(e => {
+    const amb = allData.ambientes.find(a => a.id === e.ambiente_id);
+    return [
+      amb?.label || e.ambiente_id,
+      e.nombre, e.nota || '', e.cantidad,
+      e.prioridad, e.incluido ? 'Sí' : 'No',
+      e.adquirido ? 'Sí' : 'No',
+      e.costo_estimado_soles || '', e.proveedor || '', e.observaciones || ''
+    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
+  });
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'equipos_clinica_i3.csv'; a.click();
+  URL.revokeObjectURL(url);
+  toast('CSV exportado', 'success');
+}
+
+// ── TOAST ──────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const stack = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = (type === 'success' ? '✓ ' : type === 'error' ? '✕ ' : '') + msg;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+</script>
+</body>
+</html>
