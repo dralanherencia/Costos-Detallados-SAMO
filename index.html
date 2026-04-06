@@ -6,7 +6,7 @@
 <title>Clínica Ocupacional · Equipos I-3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
 <style>
 :root {
   --bg: #0d0f10;
@@ -533,7 +533,8 @@ async function connectSupabase(silent = false) {
   const key = document.getElementById('inp-key').value.trim();
   if (!url || !key) { toast('Completa la URL y la Key', 'error'); return; }
   try {
-    sb = supabase.createClient(url, key);
+    const { createClient } = supabase;
+    sb = createClient(url, key, { auth: { persistSession: false } });
     const { error } = await sb.from('ambientes').select('id').limit(1);
     if (error) throw error;
     localStorage.setItem(SUPABASE_URL_KEY, url);
